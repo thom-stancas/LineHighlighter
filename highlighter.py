@@ -59,7 +59,7 @@ class HotkeyListener(threading.Thread):
 
 class HighlightBar(QtWidgets.QWidget):
     def __init__(self, settings: Settings):
-        super().__init__(flags=QtCore.Qt.Window | QtCore.Qt.FramelessWindowHint | QtCore.Qt.WindowStaysOnTopHint)
+        super().__init__(flags=QtCore.Qt.Tool | QtCore.Qt.FramelessWindowHint | QtCore.Qt.WindowStaysOnTopHint)
         self.settings = settings
         self.setAttribute(QtCore.Qt.WA_TranslucentBackground)
         self.setAttribute(QtCore.Qt.WA_TransparentForMouseEvents)
@@ -102,15 +102,9 @@ class HighlightBar(QtWidgets.QWidget):
             import ctypes
             import ctypes.util
             objc = ctypes.cdll.LoadLibrary(ctypes.util.find_library('objc'))
-            objc.sel_registerName.restype = ctypes.c_void_p
+            objc.objc_getClass.restype = ctypes.c_void_p
             ns_window = ctypes.c_void_p(int(self.winId()))
-            sel_window = objc.sel_registerName(b"window")
-            objc.objc_msgSend.restype = ctypes.c_void_p
-            objc.objc_msgSend.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-            ns_window = ctypes.c_void_p(objc.objc_msgSend(ns_window, sel_window))
-
             sel = objc.sel_registerName(b'setIgnoresMouseEvents:')
-            objc.objc_msgSend.restype = None   # void
             objc.objc_msgSend.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool]
             objc.objc_msgSend(ns_window, sel, True)
         except Exception as e:
@@ -385,27 +379,24 @@ class Controller:
 
     def live_update_settings(self):
         """Update overlay immediately when settings change"""
-        # Always read current settings first
-        settings = self.dialog.get_settings()
-        # If an overlay exists, update or recreate it to match
         if self.overlay is not None:
-        
-
+            settings = self.dialog.get_settings()
+            
             # Get current color of the overlay for comparison
             current_color = self.overlay._color.name()
             new_color = settings.color.name()
-
+            
             # If color changed, recreate the highlighter
             if current_color != new_color:
                 # Remember position
                 old_pos = self.overlay.pos()
-
+                
                 # Close the existing overlay
                 self.overlay.close()
-
+                
                 # Create a new one with the new settings
                 self.overlay = HighlightBar(settings)
-
+                
                 # Restore position and show it
                 self.overlay.move(old_pos)
                 self.overlay.show()
@@ -415,7 +406,7 @@ class Controller:
             else:
                 # For non-color changes, just update settings
                 self.overlay.update_settings(settings)
-                
+        
         # Save the settings
         self.dialog.save_settings(settings)
 
