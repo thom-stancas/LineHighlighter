@@ -30,6 +30,9 @@ def run_command(command):
                 args = command.split()
 
             result = subprocess.run(args, shell=False, capture_output=True, text=True)
+        elif is_macos():
+            # On macOS, use shell=True to handle commands properly
+            result = subprocess.run(command, shell=False, capture_output=True, text=True)
         else:
             # On Unix systems, shell=True works fine
             result = subprocess.run(command, shell=True, capture_output=True, text=True)
@@ -158,7 +161,7 @@ def build_executable():
         cmd.append(f"--add-data={get_icon_path()};.")
     elif is_macos():
         cmd.append(f"--add-data=highlighter.png:.")
-        cmd.append("--target-architecture=x86_64")  # Ensure compatibility
+        cmd.append("--target-architecture=arm64")  # Ensure compatibility with Apple Silicon (most likely now for macs)
     elif is_linux():
         cmd.append(f"--add-data=highlighter.ico:.")
 
